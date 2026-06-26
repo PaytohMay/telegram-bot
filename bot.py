@@ -25,7 +25,11 @@ async def forward_to_admin(message: types.Message):
         return
 
     user_last_msg[user_id] = now
-    await bot.send_message(ADMIN_ID, f"📩 {message.from_user.full_name} (@{message.from_user.username or 'no'}):\n{message.text}")
+    username = message.from_user.username or "без юзернейма"
+    await bot.send_message(
+        ADMIN_ID,
+        f"📩 От {message.from_user.full_name} (@{username}) [ID: {user_id}]:\n\n{message.text}"
+    )
     await message.reply("✅")
 
 @dp.message(lambda msg: msg.from_user.id == ADMIN_ID)
