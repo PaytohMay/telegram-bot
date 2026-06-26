@@ -1,8 +1,8 @@
 import asyncio
+import re
+from datetime import datetime, timedelta
 from aiogram import Bot, Dispatcher, types
 from aiogram.filters import Command
-from datetime import datetime, timedelta
-import re
 
 TOKEN = "8952373280:AAFDi-oXJnV5niofLQ2q1qQCffLuovPa9Io"
 ADMIN_ID = 8304715563
@@ -28,17 +28,25 @@ async def forward_to_admin(message: types.Message):
     username = message.from_user.username or "без юзернейма"
     await bot.send_message(
         ADMIN_ID,
-        f"📩 От {message.from_user.full_name} (@{username}) [ID: {user_id}]:\n\n{message.text}"
+        f"📩 От {message.from_user.full_name} (@{username}) [ID: {user_id}]:\n{message.text}"
     )
     await message.reply("✅")
 
 @dp.message(lambda msg: msg.from_user.id == ADMIN_ID)
 async def reply_to_user(message: types.Message):
-    if message.reply_to_message:
-        ids = re.findall(r'\d+', message.reply_to_message.text)
-        if ids:
-            await bot.send_message(int(ids[0]), f"📨 {message.text}")
-            await message.reply("✅")
+    if not message.reply_to_message:
+        await message.reply("❌ Ответь на сообщение пользователя.")
+        return
+
+    text = message.reply_to_message.text or ""
+    ids = re.findall(r'\d+', text)
+    if not ids:
+        await message.reply("❌ Не найден ID пользователя.")
+        return
+
+    user_id = int(ids[0])
+    await bot.send_message(user_id, f"📨 {message.text}")
+    await message.reply("✅ Отправлено.")
 
 async def main():
     await dp.start_polling(bot)
