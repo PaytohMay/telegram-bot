@@ -1,0 +1,43 @@
+import asyncio
+from aiogram import Bot, Dispatcher, types
+from aiogram.filters import Command
+from datetime import datetime, timedelta
+import re
+
+TOKEN = "8952373280:AAFDi-oXJnV5niofLQ2q1qQCffLuovPa9Io"
+ADMIN_ID = 8304715563
+
+bot = Bot(token=TOKEN)
+dp = Dispatcher()
+user_last_msg = {}
+
+@dp.message(Command("start"))
+async def start_cmd(message: types.Message):
+    await message.answer("Бот работает. Пиши.")
+
+@dp.message()
+async def forward_to_admin(message: types.Message):
+    user_id = message.from_user.id
+    now = datetime.now()
+
+    if user_id in user_last_msg and (now - user_last_msg[user_id]) < timedelta(seconds=5):
+        await message.reply("⏳ 5 секунд.")
+        return
+
+    user_last_msg[user_id] = now
+    await bot.send_message(ADMIN_ID, f"📩 {message.from_user.full_name} (@{message.from_user.username or 'no'}):\n{message.text}")
+    await message.reply("✅")
+
+@dp.message(lambda msg: msg.from_user.id == ADMIN_ID)
+async def reply_to_user(message: types.Message):
+    if message.reply_to_message:
+        ids = re.findall(r'\d+', message.reply_to_message.text)
+        if ids:
+            await bot.send_message(int(ids[0]), f"📨 {message.text}")
+            await message.reply("✅")
+
+async def main():
+    await dp.start_polling(bot)
+
+if name == "main":
+    asyncio.run(main())
