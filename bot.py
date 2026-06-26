@@ -15,6 +15,22 @@ user_last_msg = {}
 async def start_cmd(message: types.Message):
     await message.answer("Бот работает. Пиши.")
 
+@dp.message(Command("answer"))
+async def answer_user(message: types.Message):
+    if message.from_user.id != ADMIN_ID:
+        return
+    parts = message.text.split(maxsplit=2)
+    if len(parts) < 3:
+        await message.reply("❌ Используй: /answer ID Текст")
+        return
+    try:
+        user_id = int(parts[1])
+        text = parts[2]
+        await bot.send_message(user_id, f"📨 {text}")
+        await message.reply("✅ Отправлено.")
+    except:
+        await message.reply("❌ Ошибка. ID должен быть числом.")
+
 @dp.message()
 async def forward_to_admin(message: types.Message):
     user_id = message.from_user.id
@@ -31,22 +47,6 @@ async def forward_to_admin(message: types.Message):
         f"📩 От {message.from_user.full_name} (@{username}) [ID: {user_id}]:\n{message.text}"
     )
     await message.reply("✅")
-
-@dp.message(lambda msg: msg.from_user.id == ADMIN_ID)
-async def reply_to_user(message: types.Message):
-    if not message.reply_to_message:
-        await message.reply("❌ Ответь на сообщение пользователя.")
-        return
-
-    text = message.reply_to_message.text or ""
-    ids = re.findall(r'\d+', text)
-    if not ids:
-        await message.reply("❌ Не найден ID пользователя.")
-        return
-
-    user_id = int(ids[0])
-    await bot.send_message(user_id, f"📨 {message.text}")
-    await message.reply("✅ Отправлено.")
 
 async def main():
     await dp.start_polling(bot)
